@@ -34,7 +34,7 @@
 Read FILE into a temp buffer and walk its top-level forms with
 `read'; for each (`ert-gwt-deftest' ...) call pass the clause list
 \(cdr form) to `ert-gwt-name-from-clauses' with the prefix
-\(file-name-base FILE), the defining file's truename as the hash
+\(file-name-base FILE), the file's project-relative name context as the hash
 context, and a single hash table (with `equal' key comparison,
 since keys are clause list objects that only `equal' can match)
 shared by all forms of the file, so the naming rule—including the
@@ -44,8 +44,11 @@ of truth that ert-gwt exposes for external tools like this
 locator.  The prefix follows the same rule as the runtime
 expansion—the base name of the defining file—while the context
 keeps equal clauses in same-named files distinct, so generated
-names are deterministic for any given FILE.  An older ert-gwt
-without the optional context argument is still accepted.  No
+names are deterministic for any given FILE.  The context comes
+from `ert-gwt-name-context' when that function exists, so the
+locator and the runtime agree on a path that is relative to the
+project root.  An older ert-gwt without either the optional
+context argument or the context function is still accepted.  No
 evaluation, no loading, and no session state is touched.  Return
 nil when FILE is nil, the file contains no `ert-gwt-deftest'
 call, or ert-gwt is not loaded in this Emacs."
@@ -69,7 +72,11 @@ call, or ert-gwt is not loaded in this Emacs."
                                  (if (>= (cdr (func-arity
                                                #'ert-gwt-name-from-clauses))
                                          4)
-                                     (append args (list (file-truename file)))
+                                     (append args
+                                               (list
+                                                (if (fboundp 'ert-gwt-name-context)
+                                                    (ert-gwt-name-context file)
+                                                  (file-truename file))))
                                    args))
                           names)))))
           (end-of-file nil)))
